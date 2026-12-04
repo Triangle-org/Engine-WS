@@ -49,13 +49,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [2.0.1] - 2026-12-04
 
 ### Security
 - Reject cross-origin browser WebSocket handshakes by default and allow explicit origins through `ws.allowed_origins`.
 
 ### Tests
 - Cover rejected cross-origin handshakes and explicitly allowed origins.
+
+---
+
+## [Unreleased]
 
 ### Planned
 - WebSocket compression support
