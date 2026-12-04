@@ -76,9 +76,18 @@ In a Triangle project, keep its existing configuration and container bootstrap i
 ## Lifecycle and limits
 
 - Route middleware runs before upgrade and may reject the handshake with an HTTP response.
+- Browser handshakes must match the request origin or an explicit `ws.allowed_origins` entry; clients without an `Origin` header remain supported.
+- To allow a separate browser frontend, add its exact origin to `config/ws.php`:
+
+```php
+<?php
+
+return ['allowed_origins' => ['https://app.example.com']];
+```
+
 - `Request::ws_buffer` contains the incoming frame payload. A string callback result is sent as the outgoing frame body.
 - `sendToAll()` and `sendToGroup()` use connections in the current process. They do not provide cross-worker or cross-host fan-out; use a broker or IPC layer for that.
-- Configure authentication, origin checks, rate limits, and message-size limits in the application and Localzet Server.
+- Configure authentication, rate limits, and message-size limits in the application and Localzet Server. Add trusted cross-origin browser sites to `ws.allowed_origins`.
 - Engine HTTP and Engine WS cannot be installed together because their Composer manifests declare a conflict.
 
 ## Проверка

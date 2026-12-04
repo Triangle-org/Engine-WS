@@ -105,6 +105,12 @@ class App extends \Triangle\Engine\App
             static::$connectionUuids[spl_object_id($connection)] = $uuid;
             $path = $request->path();
 
+            if (!static::isOriginAllowed($request)) {
+                unset(static::$connectionUuids[spl_object_id($connection)]);
+                static::close_http($connection, 403);
+                return null;
+            }
+
             // Preserve the handshake request for route and frame handling.
             $frameRequest = new Request((string)$request);
             $frameRequest->connection = $connection;
@@ -574,6 +580,69 @@ class App extends \Triangle\Engine\App
             $payload,
             JSON_NUMERIC_CHECK | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
         );
+    }
+
+    private static function isOriginAllowed(Http\Request $request): bool
+    {
+        $origin = $request->header('origin');
+        if ($origin === null) {
+            return true;
+        }
+        if (!is_string($origin)) {
+            return false;
+        }
+
+        $normalizedOrigin = static::normalizeOrigin($origin);
+        if ($normalizedOrigin === null) {
+            return false;
+        }
+
+        $allowedOrigins = Config::get('ws.allowed_origins', []);
+        if (!is_array($allowedOrigins)) {
+            return false;
+        }
+        foreach ($allowedOrigins as $allowedOrigin) {
+            if (is_string($allowedOrigin) && static::normalizeOrigin($allowedOrigin) === $normalizedOrigin) {
+                return true;
+            }
+        }
+
+        $host = $request->host();
+        if ($host === null) {
+            return false;
+        }
+
+        $scheme = $request->isSecure() ? 'https' : 'http';
+        return static::normalizeOrigin($scheme . '://' . $host) === $normalizedOrigin;
+    }
+
+    private static function normalizeOrigin(string $origin): ?string
+    {
+        $parts = parse_url(trim($origin));
+        if (!is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['path'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $host = strtolower(rtrim($parts['host'], '.'));
+        if ($host === '') {
+            return null;
+        }
+
+        $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
+        if ($port < 1 || $port > 65535) {
+            return null;
+        }
+
+        $host = str_contains($host, ':') ? '[' . trim($host, '[]') . ']' : $host;
+        return $scheme . '://' . $host . ':' . $port;
     }
 
 }

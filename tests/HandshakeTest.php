@@ -62,6 +62,8 @@ final class HandshakeProbeApp extends App
 
 final class HandshakeProbeConnection extends TcpConnection
 {
+    public mixed $lastCloseData = null;
+
     public function __construct()
     {
         $this->id = 1;
@@ -70,6 +72,7 @@ final class HandshakeProbeConnection extends TcpConnection
 
     public function close(mixed $data = null, bool $raw = false): void
     {
+        $this->lastCloseData = $data;
     }
 
     public function send(mixed $sendBuffer, bool $raw = false): bool|null
@@ -134,6 +137,39 @@ final class HandshakeTest extends TestCase
         self::assertSame(401, $response->getStatusCode());
         self::assertFalse(HandshakeProbeApp::$frameHandlerCalled);
         self::assertFalse(Context::has(TcpConnection::class));
+    }
+
+    public function testCrossOriginBrowserHandshakeIsRejected(): void
+    {
+        $this->configureApp();
+        HandshakeProbeApp::$frameHandlerCalled = false;
+        $app = $this->createApp();
+        $connection = new HandshakeProbeConnection();
+
+        self::assertNull($app->onWebsocketConnect($connection, $this->request('/echo', 'Origin: https://attacker.example')));
+        self::assertStringStartsWith('HTTP/1.1 403', (string)$connection->lastCloseData);
+        self::assertFalse(HandshakeProbeApp::$frameHandlerCalled);
+    }
+
+    public function testOpaqueOriginIsRejected(): void
+    {
+        $this->configureApp();
+        $app = $this->createApp();
+        $connection = new HandshakeProbeConnection();
+
+        self::assertNull($app->onWebsocketConnect($connection, $this->request('/echo', 'Origin: null')));
+        self::assertStringStartsWith('HTTP/1.1 403', (string)$connection->lastCloseData);
+    }
+
+    public function testConfiguredOriginCanUseWebSocketRoute(): void
+    {
+        $this->configureApp();
+        Config::set(['ws' => ['allowed_origins' => ['https://client.example']]]);
+        $app = $this->createApp();
+        $connection = new HandshakeProbeConnection();
+
+        self::assertNull($app->onWebsocketConnect($connection, $this->request('/echo', 'Origin: https://client.example')));
+        self::assertNull($connection->lastCloseData);
     }
 
     public function testAuthorizedHandshakeRunsMiddlewareButDefersRouteHandler(): void
@@ -248,8 +284,8 @@ final class HandshakeTest extends TestCase
         return new HandshakeProbeApp(WsRequest::class, new Logger('test', [new NullHandler()]));
     }
 
-    private function request(string $path): Http\Request
+    private function request(string $path, string $headers = ''): Http\Request
     {
-        return new Http\Request("GET $path HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
+        return new Http\Request("GET $path HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n$headers\r\n");
     }
 }
