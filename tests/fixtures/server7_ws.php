@@ -74,8 +74,20 @@ Config::set([
     'container' => new Container(),
 ]);
 
-Router::any('/echo', static function (): string {
-    return 'echo:' . (App::request()?->ws_buffer ?? '');
+$callbackLog = $runtimeDirectory . '/callbacks.log';
+Router::any('/echo', static function () use ($callbackLog): string {
+    $buffer = App::request()?->ws_buffer ?? '';
+    if ($buffer === 'seed-context') {
+        Context::set('applicationContext', 'must be cleared after this frame');
+        Context::onDestroy(static function () use ($callbackLog): void {
+            file_put_contents($callbackLog, "context destroyed\n", FILE_APPEND);
+        });
+    }
+    if ($buffer === 'check-context') {
+        return Context::has('applicationContext') ? 'context leaked' : 'context clean';
+    }
+
+    return 'echo:' . $buffer;
 });
 Router::collect([]);
 
@@ -83,7 +95,6 @@ Http::requestClass(\Triangle\Request::class);
 $app = new WebSocketFixtureApp(\Triangle\Request::class, new Logger('websocket-fixture', [new NullHandler()]));
 $server = new Server("websocket://127.0.0.1:$port");
 $server->count = 1;
-$callbackLog = $runtimeDirectory . '/callbacks.log';
 WebSocketFixtureApp::$diagnosticLog = $callbackLog;
 $server->onWebSocketConnect = static function (TcpConnection &$connection, HttpRequest $request) use ($app, $callbackLog): ?HttpResponse {
     file_put_contents($callbackLog, "handshake {$request->path()}\n", FILE_APPEND);
