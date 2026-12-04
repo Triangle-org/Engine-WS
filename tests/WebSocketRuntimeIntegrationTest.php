@@ -115,6 +115,15 @@ final class WebSocketRuntimeIntegrationTest extends TestCase
             self::assertSame(0, $payloadLength & 0x80);
             self::assertLessThan(126, $payloadLength);
             self::assertSame('echo:ping', $this->readExact($socket, $payloadLength));
+
+            $this->writeTextFrame($socket, 'seed-context');
+            $seedHeader = $this->readExact($socket, 2);
+            self::assertSame('echo:seed-context', $this->readExact($socket, ord($seedHeader[1])));
+
+            $this->writeTextFrame($socket, 'check-context');
+            $contextHeader = $this->readExact($socket, 2);
+            self::assertSame('context clean', $this->readExact($socket, ord($contextHeader[1])));
+            self::assertStringContainsString('context destroyed', $this->readLog($runtimeDirectory . '/callbacks.log'));
         } finally {
             if (is_resource($socket)) {
                 fclose($socket);
@@ -137,6 +146,16 @@ final class WebSocketRuntimeIntegrationTest extends TestCase
         fclose($socket);
 
         return (int)substr(strrchr((string)$address, ':'), 1);
+    }
+
+    private function writeTextFrame($socket, string $payload): void
+    {
+        $mask = random_bytes(4);
+        $maskedPayload = '';
+        for ($index = 0; $index < strlen($payload); $index++) {
+            $maskedPayload .= $payload[$index] ^ $mask[$index % 4];
+        }
+        $this->writeAll($socket, chr(0x81) . chr(0x80 | strlen($payload)) . $mask . $maskedPayload);
     }
 
     private function waitForServer(int $port, $process, string $logFile): void

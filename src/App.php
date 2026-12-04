@@ -224,7 +224,7 @@ class App extends \Triangle\Engine\App
             static::close_http($connection, $response instanceof Response ? $response : 500);
             return null;
         } finally {
-            Context::delete(TcpConnection::class);
+            Context::destroy();
         }
     }
 
@@ -277,9 +277,7 @@ class App extends \Triangle\Engine\App
                 static::close($connection, 1011, 'Invalid WebSocket request context');
             }
         } finally {
-            // Удаление контекста запроса
-            Context::delete(Request::class);
-            Context::delete(TcpConnection::class);
+            Context::destroy();
         }
     }
 
@@ -443,8 +441,7 @@ class App extends \Triangle\Engine\App
             unset(static::$connectionUuids[$connectionId]);
             unset($connection->context->triangleRequest);
         } finally {
-            Context::delete(Request::class);
-            Context::delete(TcpConnection::class);
+            Context::destroy();
         }
     }
 
