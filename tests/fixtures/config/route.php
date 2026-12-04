@@ -37,3 +37,5 @@ Router::any('/echo', static function (): void {
 Router::any('/private', static function (): void {
     HandshakeProbeApp::$frameHandlerCalled = true;
 })->middleware(RejectHandshakeMiddleware::class);
+
+Router::any('/typed-echo', static fn (?string $message): string => 'typed:' . ($message ?? ''));

@@ -28,7 +28,7 @@ WebSocket adapter for Triangle applications on Localzet Server. It checks routes
 
 Release 2.x targets PHP 8.1+, Localzet Server 7.1+, Triangle Engine 9, Router 2, and Middleware 2. Release 1.x remains on the earlier Engine compatibility line. Engine HTTP and Engine WS conflict in Composer and belong in separate applications.
 
-The current release is [`2.0.2`](https://github.com/Triangle-org/Engine-WS/releases/tag/v2.0.2). Browser WebSocket handshakes are restricted to the request origin unless an exact origin is listed in `ws.allowed_origins`.
+The current release is [`2.0.3`](https://github.com/Triangle-org/Engine-WS/releases/tag/v2.0.3). Browser WebSocket handshakes are restricted to the request origin unless an exact origin is listed in `ws.allowed_origins`.
 
 ```bash
 composer require triangle/engine-ws:^2.0

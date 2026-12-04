@@ -75,8 +75,8 @@ Config::set([
 ]);
 
 $callbackLog = $runtimeDirectory . '/callbacks.log';
-Router::any('/echo', static function () use ($callbackLog): string {
-    $buffer = App::request()?->ws_buffer ?? '';
+Router::any('/echo', static function (?string $buffer) use ($callbackLog): string {
+    $buffer ??= '';
     if ($buffer === 'seed-context') {
         Context::set('applicationContext', 'must be cleared after this frame');
         Context::onDestroy(static function () use ($callbackLog): void {

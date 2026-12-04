@@ -64,6 +64,7 @@ final class HandshakeProbeConnection extends TcpConnection
 {
     public mixed $lastCloseData = null;
     public bool $lastCloseRaw = false;
+    public mixed $lastSendData = null;
 
     public function __construct()
     {
@@ -79,6 +80,7 @@ final class HandshakeProbeConnection extends TcpConnection
 
     public function send(mixed $sendBuffer, bool $raw = false): bool|null
     {
+        $this->lastSendData = $sendBuffer;
         return true;
     }
 }
@@ -174,6 +176,19 @@ final class HandshakeTest extends TestCase
 
         self::assertNull($app->onWebsocketConnect($connection, $this->request('/echo', 'Origin: https://client.example')));
         self::assertNull($connection->lastCloseData);
+    }
+
+    public function testTypedStringCallbackReceivesTheWebSocketFramePayload(): void
+    {
+        $this->configureApp();
+        $app = $this->createApp();
+        $connection = new HandshakeProbeConnection();
+        self::assertNull($app->onWebsocketConnect($connection, $this->request('/typed-echo')));
+
+        $payload = 'hello';
+        $app->onMessage($connection, $payload);
+
+        self::assertSame('typed:hello', $connection->lastSendData);
     }
 
     public function testAuthorizedHandshakeRunsMiddlewareButDefersRouteHandler(): void

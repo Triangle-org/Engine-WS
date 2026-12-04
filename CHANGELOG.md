@@ -59,6 +59,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.3] - 2026-12-04
+
+### Fixed
+- Treat a single typed `string` or `mixed` route callback parameter as the incoming WebSocket frame payload instead of HTTP request dependency injection.
+
+### Tests
+- Add unit and Localzet Server loopback coverage for nullable string callbacks.
+
+---
+
 ## [2.0.2] - 2026-12-04
 
 ### Fixed

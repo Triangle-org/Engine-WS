@@ -42,6 +42,7 @@ use ReflectionException;
 use ReflectionFunction;
 use ReflectionFunctionAbstract;
 use ReflectionMethod;
+use ReflectionNamedType;
 use Throwable;
 use Triangle\Engine\Autoload;
 use Triangle\Engine\Config;
@@ -332,7 +333,9 @@ class App extends \Triangle\Engine\App
         }
 
         // Проверяем, нужно ли внедрять зависимости в вызов
-        $needInject = static::isNeedInject($call, $args);
+        $needInject = static::isScalarFrameCallback($call)
+            ? false
+            : static::isNeedInject($call, $args);
         $anonymousArgs = array_values($args);
         if ($isController) {
             $controllerReuse = config('app.controller_reuse', true, $plugin);
@@ -373,6 +376,23 @@ class App extends \Triangle\Engine\App
         };
 
         return static::wrapMiddleware($middlewares, $callback);
+    }
+
+    private static function isScalarFrameCallback(mixed $call): bool
+    {
+        if (is_array($call) && !method_exists($call[0], $call[1])) {
+            return false;
+        }
+
+        $parameters = static::getReflector($call)->getParameters();
+        if (count($parameters) !== 1) {
+            return false;
+        }
+
+        $type = $parameters[0]->getType();
+        return $type instanceof ReflectionNamedType
+            && $type->isBuiltin()
+            && in_array($type->getName(), ['string', 'mixed'], true);
     }
 
     protected static function wrapMiddleware(array $middlewares, callable $callback): callable|Closure
