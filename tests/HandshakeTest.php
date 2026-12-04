@@ -63,6 +63,7 @@ final class HandshakeProbeApp extends App
 final class HandshakeProbeConnection extends TcpConnection
 {
     public mixed $lastCloseData = null;
+    public bool $lastCloseRaw = false;
 
     public function __construct()
     {
@@ -73,6 +74,7 @@ final class HandshakeProbeConnection extends TcpConnection
     public function close(mixed $data = null, bool $raw = false): void
     {
         $this->lastCloseData = $data;
+        $this->lastCloseRaw = $raw;
     }
 
     public function send(mixed $sendBuffer, bool $raw = false): bool|null
@@ -148,6 +150,7 @@ final class HandshakeTest extends TestCase
 
         self::assertNull($app->onWebsocketConnect($connection, $this->request('/echo', 'Origin: https://attacker.example')));
         self::assertStringStartsWith('HTTP/1.1 403', (string)$connection->lastCloseData);
+        self::assertTrue($connection->lastCloseRaw);
         self::assertFalse(HandshakeProbeApp::$frameHandlerCalled);
     }
 
@@ -159,6 +162,7 @@ final class HandshakeTest extends TestCase
 
         self::assertNull($app->onWebsocketConnect($connection, $this->request('/echo', 'Origin: null')));
         self::assertStringStartsWith('HTTP/1.1 403', (string)$connection->lastCloseData);
+        self::assertTrue($connection->lastCloseRaw);
     }
 
     public function testConfiguredOriginCanUseWebSocketRoute(): void

@@ -75,6 +75,22 @@ final class WebSocketRuntimeIntegrationTest extends TestCase
             self::assertIsResource($socket, "Could not connect to WebSocket Server: $errorMessage ($errorCode)");
             stream_set_timeout($socket, 3);
 
+            $rejectedKey = base64_encode(random_bytes(16));
+            $this->writeAll($socket, "GET /echo HTTP/1.1\r\n"
+                . "Host: localhost\r\n"
+                . "Origin: https://attacker.example\r\n"
+                . "Upgrade: websocket\r\n"
+                . "Connection: Upgrade\r\n"
+                . "Sec-WebSocket-Key: $rejectedKey\r\n"
+                . "Sec-WebSocket-Version: 13\r\n\r\n");
+            $rejectedHandshake = $this->readUntil($socket, "\r\n\r\n");
+            self::assertStringStartsWith('HTTP/1.1 403', $rejectedHandshake);
+            fclose($socket);
+
+            $socket = stream_socket_client("tcp://127.0.0.1:$port", $errorCode, $errorMessage, 2);
+            self::assertIsResource($socket, "Could not reconnect to WebSocket Server: $errorMessage ($errorCode)");
+            stream_set_timeout($socket, 3);
+
             $key = base64_encode(random_bytes(16));
             $this->writeAll($socket, "GET /echo HTTP/1.1\r\n"
                 . "Host: localhost\r\n"

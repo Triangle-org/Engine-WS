@@ -59,6 +59,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.2] - 2026-12-04
+
+### Fixed
+- Send pre-upgrade HTTP rejection responses as raw HTTP bytes so the WebSocket protocol encoder does not consume them.
+
+### Tests
+- Assert rejected browser handshakes return HTTP 403 over Localzet Server 7.
+- Verify handshake refusal bytes bypass WebSocket framing.
+
+---
+
 ## [Unreleased]
 
 ### Planned

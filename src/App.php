@@ -571,7 +571,7 @@ class App extends \Triangle\Engine\App
         $connection->close((string)new Http\Response($status, $headers, static::encodeJsonPayload([
             'status' => $status,
             'data' => $data ?? Server\Protocols\Http\Response::PHRASES[$status],
-        ])));
+        ])), true);
     }
 
     private static function encodeJsonPayload(array $payload): string
