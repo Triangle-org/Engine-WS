@@ -16,8 +16,8 @@ cp "$repo_dir/composer.json" "$manifest"
 COMPOSER="$manifest" composer config minimum-stability dev
 COMPOSER="$manifest" composer config prefer-stable true
 
-COMPOSER="$manifest" composer config repositories.server7-server \
-    '{"type":"path","url":"../../localzet/Server","options":{"symlink":true,"versions":{"localzet/server":"7.2.3"}}}'
+COMPOSER="$manifest" composer require localzet/server:7.5.0 \
+    --no-update --no-interaction
 COMPOSER="$manifest" composer config repositories.server7-engine \
     '{"type":"path","url":"../Engine","options":{"symlink":true,"versions":{"triangle/engine":"9.0.x-dev"}}}'
 COMPOSER="$manifest" composer config repositories.server7-router \
